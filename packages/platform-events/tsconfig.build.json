@@ -4,8 +4,9 @@
     "types": ["node"],
     "module": "ESNext",
     "rootDir": "./src",
-    "outDir": "./dist/esm",
-    // The source is not shipped, so maps would point at nothing.
+    "outDir": "./dist",
+    // The build only checks that the package compiles for consumers: JSR
+    // publishes the source and builds its own npm package from it.
     "sourceMap": false,
     "declarationMap": false
   },

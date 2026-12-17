@@ -1,13 +1,13 @@
 # platform-libs
 
-Libraries shared by Bates Solutions projects (get-mickled and sidepodder so
-far). Private: AWS only, never published outside GitHub Packages.
+Libraries shared by Bates Solutions projects, published to
+[JSR](https://jsr.io/@bates-solutions) under the MIT licence. AWS only.
 
-| Piece                                                  | What it is                                                                                                                                  |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@bates-solutions/events`](packages/events)           | Platform events: the envelope, a typed `emit()` and parser over a project's own catalog, dedup, a test recorder, the publish-failure metric |
-| [`terraform/event-topic`](terraform/event-topic)       | The events topic and its publisher-scoped policy                                                                                            |
-| [`terraform/event-listener`](terraform/event-listener) | One listener: queue, dead-letter queue, filtered subscription, alarm, and optionally the Lambda's event source and grant                    |
+| Piece                                                          | What it is                                                                                                                                  |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@bates-solutions/platform-events`](packages/platform-events) | Platform events: the envelope, a typed `emit()` and parser over a project's own catalog, dedup, a test recorder, the publish-failure metric |
+| [`terraform/event-topic`](terraform/event-topic)               | The events topic and its publisher-scoped policy                                                                                            |
+| [`terraform/event-listener`](terraform/event-listener)         | One listener: queue, dead-letter queue, filtered subscription, alarm, and optionally the Lambda's event source and grant                    |
 
 ## The rule that keeps it shared
 
@@ -49,18 +49,30 @@ listener is one `event-listener` module block plus its Lambda.
 
 ## Using it from a project
 
-### npm
+### Package
 
-The package is on GitHub Packages. In the project's `.npmrc`:
+From Node, through JSR's npm registry. In the project's `.npmrc`:
 
 ```
-@bates-solutions:registry=https://npm.pkg.github.com
+@jsr:registry=https://npm.jsr.io
 ```
 
-and `"@bates-solutions/events": "1.0.0"` in `package.json`, with
-`@aws-sdk/client-sns` (the one peer dependency, 3.521.0 or later) at the project's own pin. The
-build is ESM and CommonJS: `main` and `types` point at the CommonJS build, so
-jest specs compiled to CommonJS load it with no `moduleNameMapper` entry.
+and in `package.json`:
+
+```json
+"@bates-solutions/platform-events": "npm:@jsr/bates-solutions__platform-events@^1.0.0"
+```
+
+JSR drops peer dependencies and publishes the dev dependency range instead, so
+`@aws-sdk/client-sns` arrives as an ordinary dependency, `^3.521.0`. Pin the
+project's own `@aws-sdk/client-sns` inside that range and npm installs one
+copy, so an `SNSClient` the project builds is the one the emitter expects. Deno and Bun take `jsr:@bates-solutions/platform-events` directly.
+
+The package is ESM only. A project whose jest specs compile to CommonJS maps
+the import to the package's ESM entry with a `moduleNameMapper` entry and lets
+its transform compile that file: the npm alias installs it at
+`node_modules/@bates-solutions/platform-events`, so the `transformIgnorePatterns`
+exception is for `@bates-solutions/platform-events`, not `@jsr/`.
 
 ### Terraform
 
@@ -68,35 +80,22 @@ Modules are referenced by the same tag as the package version:
 
 ```hcl
 module "platform_events_topic" {
-  source              = "git::https://github.com/Bates-Solutions/platform-libs.git//terraform/event-topic?ref=events-v1.0.0"
+  source              = "git::https://github.com/Bates-Solutions/platform-libs.git//terraform/event-topic?ref=platform-events-v1.0.0"
   name                = "${var.project}-${var.env}-platform-events"
   publisher_role_arns = [aws_iam_role.lambda_exec.arn]
 }
 ```
 
 Bump the `?ref=` by hand in the same PR as the package version (Dependabot
-bumps npm packages but not Terraform git refs), so the two never drift.
-
-### Access
-
-Each consuming repo has its own read-only token, belonging to a machine user
-whose only access is read on this repo. One token covers all three uses, over
-HTTPS:
-
-- `npm ci`: setup-node's `registry-url` and `NODE_AUTH_TOKEN`.
-- `terraform init`: before init,
-  `git config --global url."https://x-access-token:${TOKEN}@github.com/Bates-Solutions/platform-libs".insteadOf "https://github.com/Bates-Solutions/platform-libs"`.
-- Dependabot's npm registry entry.
-
-Store it as both an Actions secret and a Dependabot secret in the consuming
-repo, and in each dev machine's user `~/.npmrc` and git credentials. Never
-check a token in.
+bumps npm packages but not Terraform git refs), so the two never drift. The
+repo is public, so neither needs a token.
 
 ## Developing
 
 ```sh
 npm ci
-npm run check            # format, lint, typecheck, build, dual-build check, tests
+npm run check            # format, lint, typecheck, build, tests, release script tests
+(cd packages/platform-events && npx jsr publish --dry-run --allow-dirty)
 cd terraform/event-listener && terraform init -backend=false && terraform test
 ```
 
@@ -105,14 +104,22 @@ created.
 
 ## Releasing
 
-Each package has its own version and tag, `<name>-v<version>`. Bump the
-version and its CHANGELOG entry in a PR. Once it merges, tag the merge commit:
+[release-please](https://github.com/googleapis/release-please) does it, from
+the commit messages on main; never bump a version or push a tag by hand.
 
-```sh
-git tag events-v1.0.1 origin/main && git push origin events-v1.0.1
-```
+- Commits follow Conventional Commits (`feat(events): ...`, `fix(events): ...`).
+  A `feat` is a minor release, a `fix` a patch, a `!` or `BREAKING CHANGE:` a
+  major.
+- PRs merge with a merge commit (squash and rebase merges are off: a squash
+  takes the untyped PR title and loses the commits' types), and **PR titles carry no Conventional Commit
+  type**: the merge commit's body is the PR title, release-please reads it like
+  a commit, and a typed title lists each change twice.
+- release-please keeps one release PR open that bumps each changed package's
+  `package.json`, `jsr.json` and `CHANGELOG.md`. Merging it tags each package
+  `<name>-v<version>` and the Release workflow publishes it to JSR over GitHub
+  OIDC, with provenance. No token is involved.
 
-The Publish workflow checks the tag matches the package version and is on
-main, runs the checks and publishes. A published version is never replaced; a
-fix ships as the next version. A breaking change is a major bump and an
-upgrade PR in each consuming repo.
+A published version is never replaced; a fix ships as the next version. A
+breaking change is a major bump and an upgrade PR in each consuming repo. See
+the header of `.github/workflows/release.yml` for the one-off setup and for
+recovering a failed publish.

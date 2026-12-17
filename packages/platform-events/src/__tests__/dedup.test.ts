@@ -70,8 +70,8 @@ describe('createDedup', () => {
       release: s.release,
     });
     await expect(
-      once({ id: 'evt-1' }, () => Promise.reject(new Error('Instagram down')))
-    ).rejects.toThrow('Instagram down');
+      once({ id: 'evt-1' }, () => Promise.reject(new Error('upstream down')))
+    ).rejects.toThrow('upstream down');
     expect(s.release).toHaveBeenCalledWith('drafter#evt-1');
     expect(s.complete).not.toHaveBeenCalled();
     await expect(once({ id: 'evt-1' }, async () => 'ok')).resolves.toEqual({

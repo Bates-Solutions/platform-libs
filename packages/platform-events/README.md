@@ -1,4 +1,4 @@
-# @bates-solutions/events
+# @bates-solutions/platform-events
 
 Platform events over SNS and SQS, generic over a project's own event catalog.
 See the [repo README](../../README.md) for the design; this page is the API.
@@ -10,7 +10,7 @@ and when it fires:
 
 ```ts
 // src/shared/platform-events.ts
-import { createEmitter, createParser, type Catalog } from '@bates-solutions/events';
+import { createEmitter, createParser, type Catalog } from '@bates-solutions/platform-events';
 
 export interface PlatformEventData {
   'market.added': { marketId: string };

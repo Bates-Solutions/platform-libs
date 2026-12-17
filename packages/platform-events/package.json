@@ -1,0 +1,45 @@
+{
+  "name": "@bates-solutions/platform-events",
+  "version": "0.0.0",
+  "description": "Platform events over SNS and SQS: the envelope, a typed emitter and parser, dedup and a test recorder",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Bates-Solutions/platform-libs.git",
+    "directory": "packages/platform-events"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "sideEffects": false,
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
+  },
+  "peerDependencies": {
+    "@aws-sdk/client-sns": "^3.521.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-sns": "^3.521.0",
+    "aws-sdk-client-mock": "4.1.0"
+  }
+}

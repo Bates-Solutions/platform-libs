@@ -1,0 +1,15 @@
+{
+  "name": "@bates-solutions/platform-events",
+  "version": "0.0.0",
+  "exports": "./src/index.ts",
+  "exclude": [
+    "**/__tests__",
+    "**/__type-tests__",
+    "**/*.test.ts",
+    "dist",
+    "coverage",
+    "node_modules",
+    "vitest.config.ts",
+    "tsconfig*.json"
+  ]
+}

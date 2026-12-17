@@ -5,7 +5,7 @@ policy naming each role that may publish.
 
 ```hcl
 module "platform_events_topic" {
-  source              = "git::https://github.com/Bates-Solutions/platform-libs.git//terraform/event-topic?ref=events-v1.0.0"
+  source              = "git::https://github.com/Bates-Solutions/platform-libs.git//terraform/event-topic?ref=platform-events-v1.0.0"
   name                = "${var.project}-${var.env}-platform-events"
   publisher_role_arns = [aws_iam_role.lambda_exec.arn, aws_iam_role.catalog_publisher.arn]
 }
