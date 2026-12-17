@@ -63,8 +63,10 @@ and in `package.json`:
 "@bates-solutions/events": "npm:@jsr/bates-solutions__events@^1.1.0"
 ```
 
-with `@aws-sdk/client-sns` (the one peer dependency, 3.521.0 or later) at the
-project's own pin. Deno and Bun take `jsr:@bates-solutions/events` directly.
+JSR drops peer dependencies and publishes the dev dependency range instead, so
+`@aws-sdk/client-sns` arrives as an ordinary dependency, `^3.521.0`. Pin the
+project's own `@aws-sdk/client-sns` inside that range and npm installs one
+copy, so an `SNSClient` the project builds is the one the emitter expects. Deno and Bun take `jsr:@bates-solutions/events` directly.
 
 The package is ESM only. A project whose jest specs compile to CommonJS maps
 the import to the package's ESM entry with a `moduleNameMapper` entry and lets
