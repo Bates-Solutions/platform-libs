@@ -102,9 +102,10 @@ With `complete`, a claim lasts until `complete`, `release` or its expiry.
 Make the expiry longer than the function's timeout, so a duplicate delivered
 while the handler runs finds the key held, and shorter than the queue's
 visibility timeout, so the redelivery of a handler that crashed or timed out
-(which releases nothing) can claim it again. With the listener module's
-default visibility of six times the function timeout, twice the function
-timeout fits. A completed key never expires within the queue's retention. A
+(which releases nothing) can claim it again. With the visibility at six
+times the function timeout, as the listener module advises, twice the
+function timeout fits. The module's default is a fixed 180s, right for a 30s
+function: set `visibility_timeout_seconds` for a longer one. A completed key never expires within the queue's retention. A
 failed `complete` is logged, not thrown, since the work is done.
 
 Without `complete`, the claim is the done marker: it must not expire, and an

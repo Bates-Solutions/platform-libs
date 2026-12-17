@@ -12,6 +12,7 @@ export {
   createEmitter,
   defaultSnsClient,
   type Emit,
+  type EmitData,
   type EmitOptions,
   type Emitter,
   type EmitterOptions,

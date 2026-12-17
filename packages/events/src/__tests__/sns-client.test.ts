@@ -3,6 +3,8 @@ import type { AddressInfo } from 'node:net';
 import { PublishCommand } from '@aws-sdk/client-sns';
 import { defaultSnsClient } from '../emitter.js';
 
+const credentials = { accessKeyId: 'test', secretAccessKey: 'test' };
+
 // Against a local server that accepts each request and never answers, as a
 // stalled SNS endpoint would.
 describe('defaultSnsClient', () => {
@@ -37,6 +39,36 @@ describe('defaultSnsClient', () => {
     expect(requests).toBe(2);
     expect(elapsed).toBeGreaterThanOrEqual(3900);
     expect(elapsed).toBeLessThan(8000);
+  }, 15_000);
+
+  it('uses a handler instance as given', () => {
+    const handler = {
+      handle: () => Promise.reject(new Error('unused')),
+      updateHttpClientConfig: () => undefined,
+      httpHandlerConfigs: () => ({}),
+    };
+    const client = defaultSnsClient({
+      region: 'ca-central-1',
+      credentials,
+      requestHandler: handler,
+    });
+    expect(client.config.requestHandler).toBe(handler);
+  });
+
+  it('keeps a default for a key set to undefined', async () => {
+    requests = 0;
+    const client = defaultSnsClient({
+      endpoint,
+      region: 'ca-central-1',
+      credentials,
+      maxAttempts: undefined,
+      requestHandler: { requestTimeout: undefined },
+    });
+    await expect(client.config.maxAttempts()).resolves.toBe(2);
+    await expect(
+      client.send(new PublishCommand({ TopicArn: 'arn:aws:sns:ca-central-1:1:t', Message: '{}' }))
+    ).rejects.toThrow('requestTimeout');
+    expect(requests).toBe(2);
   }, 15_000);
 
   it('merges requestHandler options over its own, keeping the timeout an error', async () => {

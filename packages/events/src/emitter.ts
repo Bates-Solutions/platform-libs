@@ -50,14 +50,19 @@ export interface EmitOptions {
 type IsUnion<T, U = T> = T extends unknown ? ([U] extends [T] ? false : true) : never;
 
 /**
- * `type` must be one type, not a union: with `'a' | 'b'`, `D[T]` would accept
- * either payload for either type.
+ * The payload `emit` takes for `type`. `type` must be one type, not a
+ * union: with `'a' | 'b'`, `D[T]` would accept either payload for either
+ * type, so a union gets `never`. A generic wrapper around `emit` types its
+ * payload parameter with this, e.g.
+ * `function emitFor<T extends EventType<D>>(type: T, data: EmitData<D, T>)`.
  */
+export type EmitData<D, T extends EventType<D>> = true extends IsUnion<T> ? never : D[T];
+
 export type Emit<D extends PayloadMap<D>> = <T extends EventType<D>>(
   tenant: string,
   type: T,
   subject: Subject,
-  data: true extends IsUnion<T> ? never : D[T],
+  data: EmitData<D, T>,
   opts?: EmitOptions
 ) => Promise<void>;
 
@@ -138,17 +143,23 @@ export function createEmitter<D extends PayloadMap<D>>(options: EmitterOptions<D
  * publish could hold the caller until the function times out. `config` is
  * merged over these, e.g. to set the region; `requestHandler` options are
  * merged over the handler defaults, and a handler instance is used as given.
+ * A key set to `undefined` keeps the default.
  */
 export function defaultSnsClient(config: SNSClientConfig = {}): SNSClient {
   const { requestHandler, ...rest } = config;
   return new SNSClient({
     maxAttempts: 2,
-    ...rest,
+    ...withoutUndefined(rest),
     requestHandler: isHandler(requestHandler)
       ? requestHandler
       : // Without throwOnRequestTimeout, newer handlers only log a passed requestTimeout.
-        { ...DEFAULT_HANDLER_OPTIONS, ...requestHandler },
+        { ...DEFAULT_HANDLER_OPTIONS, ...withoutUndefined(requestHandler ?? {}) },
   });
+}
+
+/** Drops keys set to `undefined`, so they keep the default instead of clearing it. */
+function withoutUndefined<T extends object>(value: T): Partial<T> {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as Partial<T>;
 }
 
 const DEFAULT_HANDLER_OPTIONS = {

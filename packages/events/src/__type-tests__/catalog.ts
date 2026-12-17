@@ -1,7 +1,14 @@
 // Compiled by `npm run typecheck`, never run. Each @ts-expect-error must
 // still be an error, or tsc fails: this is the gate that a wrong payload or an
 // unknown type does not compile.
-import { createEmitter, createParser, type Catalog, type PlatformEvent } from '../index.js';
+import {
+  createEmitter,
+  createParser,
+  type Catalog,
+  type EmitData,
+  type EventType,
+  type PlatformEvent,
+} from '../index.js';
 
 // @ts-expect-error a payload that is a list, which the parser would drop
 export type ListPayload = Catalog<{ 'tags.set': string[] }>;
@@ -55,6 +62,14 @@ void emit('t', 'market.added', subject, { marketId: '1', name: 'Saturday' });
 
 // @ts-expect-error a value outside a literal union
 void emit('t', 'testimonial.approved', subject, { testimonialId: '1', source: 'admin' });
+
+// A generic wrapper types its payload with EmitData, and still checks callers.
+function emitFor<T extends EventType<Data>>(type: T, data: EmitData<Data, T>) {
+  return emit('t', type, subject, data);
+}
+void emitFor('market.added', { marketId: '1' });
+// @ts-expect-error the wrapper still rejects another type's payload
+void emitFor('market.added', { testimonialId: '1', source: 'tenant' });
 
 declare const eitherType: 'market.added' | 'testimonial.approved';
 // @ts-expect-error a type that could be either, with one type's payload
