@@ -20,7 +20,9 @@
 # so a version is only ever published from the exact commit it was tagged at.
 #
 # Every job is skipped unless the repository variable RELEASES_ENABLED is 'true'.
-# Before setting it:
+# The release PR only opens on a push to main, so set it before merging the
+# first change to release (a manual run from main fails the tag check, since the
+# newest tag is on an older commit). Before setting it:
 #   1. link each JSR package to Bates-Solutions/platform-libs (jsr.io, package
 #      Settings, "GitHub repository"); JSR only accepts OIDC publishes from the
 #      linked repo;

@@ -67,9 +67,10 @@ with `@aws-sdk/client-sns` (the one peer dependency, 3.521.0 or later) at the
 project's own pin. Deno and Bun take `jsr:@bates-solutions/events` directly.
 
 The package is ESM only. A project whose jest specs compile to CommonJS maps
-the import to the installed package with a `moduleNameMapper` entry and lets
-its transform compile that package's ESM (a `transformIgnorePatterns`
-exception for `@jsr/`).
+the import to the package's ESM entry with a `moduleNameMapper` entry and lets
+its transform compile that file: the npm alias installs it at
+`node_modules/@bates-solutions/events`, so the `transformIgnorePatterns`
+exception is for `@bates-solutions/events`, not `@jsr/`.
 
 ### Terraform
 
@@ -107,7 +108,8 @@ the commit messages on main; never bump a version or push a tag by hand.
 - Commits follow Conventional Commits (`feat(events): ...`, `fix(events): ...`).
   A `feat` is a minor release, a `fix` a patch, a `!` or `BREAKING CHANGE:` a
   major.
-- PRs merge with a merge commit, and **PR titles carry no Conventional Commit
+- PRs merge with a merge commit (squash and rebase merges are off: a squash
+  takes the untyped PR title and loses the commits' types), and **PR titles carry no Conventional Commit
   type**: the merge commit's body is the PR title, release-please reads it like
   a commit, and a typed title lists each change twice.
 - release-please keeps one release PR open that bumps each changed package's
