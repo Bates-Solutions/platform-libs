@@ -1,6 +1,6 @@
 {
-  "name": "@bates-solutions/events",
-  "version": "1.0.0",
+  "name": "@bates-solutions/platform-events",
+  "version": "0.0.0",
   "exports": "./src/index.ts",
   "exclude": [
     "**/__tests__",

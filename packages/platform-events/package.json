@@ -1,13 +1,13 @@
 {
-  "name": "@bates-solutions/events",
-  "version": "1.0.0",
+  "name": "@bates-solutions/platform-events",
+  "version": "0.0.0",
   "description": "Platform events over SNS and SQS: the envelope, a typed emitter and parser, dedup and a test recorder",
   "type": "module",
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Bates-Solutions/platform-libs.git",
-    "directory": "packages/events"
+    "directory": "packages/platform-events"
   },
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",

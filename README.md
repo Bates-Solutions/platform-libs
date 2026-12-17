@@ -3,11 +3,11 @@
 Libraries shared by Bates Solutions projects, published to
 [JSR](https://jsr.io/@bates-solutions) under the MIT licence. AWS only.
 
-| Piece                                                  | What it is                                                                                                                                  |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| [`@bates-solutions/events`](packages/events)           | Platform events: the envelope, a typed `emit()` and parser over a project's own catalog, dedup, a test recorder, the publish-failure metric |
-| [`terraform/event-topic`](terraform/event-topic)       | The events topic and its publisher-scoped policy                                                                                            |
-| [`terraform/event-listener`](terraform/event-listener) | One listener: queue, dead-letter queue, filtered subscription, alarm, and optionally the Lambda's event source and grant                    |
+| Piece                                                          | What it is                                                                                                                                  |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`@bates-solutions/platform-events`](packages/platform-events) | Platform events: the envelope, a typed `emit()` and parser over a project's own catalog, dedup, a test recorder, the publish-failure metric |
+| [`terraform/event-topic`](terraform/event-topic)               | The events topic and its publisher-scoped policy                                                                                            |
+| [`terraform/event-listener`](terraform/event-listener)         | One listener: queue, dead-letter queue, filtered subscription, alarm, and optionally the Lambda's event source and grant                    |
 
 ## The rule that keeps it shared
 
@@ -60,19 +60,19 @@ From Node, through JSR's npm registry. In the project's `.npmrc`:
 and in `package.json`:
 
 ```json
-"@bates-solutions/events": "npm:@jsr/bates-solutions__events@^1.1.0"
+"@bates-solutions/platform-events": "npm:@jsr/bates-solutions__platform-events@^1.0.0"
 ```
 
 JSR drops peer dependencies and publishes the dev dependency range instead, so
 `@aws-sdk/client-sns` arrives as an ordinary dependency, `^3.521.0`. Pin the
 project's own `@aws-sdk/client-sns` inside that range and npm installs one
-copy, so an `SNSClient` the project builds is the one the emitter expects. Deno and Bun take `jsr:@bates-solutions/events` directly.
+copy, so an `SNSClient` the project builds is the one the emitter expects. Deno and Bun take `jsr:@bates-solutions/platform-events` directly.
 
 The package is ESM only. A project whose jest specs compile to CommonJS maps
 the import to the package's ESM entry with a `moduleNameMapper` entry and lets
 its transform compile that file: the npm alias installs it at
-`node_modules/@bates-solutions/events`, so the `transformIgnorePatterns`
-exception is for `@bates-solutions/events`, not `@jsr/`.
+`node_modules/@bates-solutions/platform-events`, so the `transformIgnorePatterns`
+exception is for `@bates-solutions/platform-events`, not `@jsr/`.
 
 ### Terraform
 
@@ -80,7 +80,7 @@ Modules are referenced by the same tag as the package version:
 
 ```hcl
 module "platform_events_topic" {
-  source              = "git::https://github.com/Bates-Solutions/platform-libs.git//terraform/event-topic?ref=events-v1.1.0"
+  source              = "git::https://github.com/Bates-Solutions/platform-libs.git//terraform/event-topic?ref=platform-events-v1.0.0"
   name                = "${var.project}-${var.env}-platform-events"
   publisher_role_arns = [aws_iam_role.lambda_exec.arn]
 }
@@ -95,7 +95,7 @@ repo is public, so neither needs a token.
 ```sh
 npm ci
 npm run check            # format, lint, typecheck, build, tests, release script tests
-(cd packages/events && npx jsr publish --dry-run --allow-dirty)
+(cd packages/platform-events && npx jsr publish --dry-run --allow-dirty)
 cd terraform/event-listener && terraform init -backend=false && terraform test
 ```
 

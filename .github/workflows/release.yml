@@ -34,7 +34,7 @@
 #
 # Recovery: if a publish fails after the tag was created, run this workflow by hand
 # (workflow_dispatch) from the tag, e.g. `gh workflow run release.yml --ref
-# events-v1.1.0`. It then publishes every package whose version at that commit is
+# platform-events-v1.0.0`. It then publishes every package whose version at that commit is
 # tagged there and missing from JSR. A fix for the failure itself ships as the
 # next release, never under the already-tagged version.
 name: Release

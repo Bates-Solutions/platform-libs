@@ -9,7 +9,7 @@ and its receive grant.
 
 ```hcl
 module "social_collector_events" {
-  source      = "git::https://github.com/Bates-Solutions/platform-libs.git//terraform/event-listener?ref=events-v1.1.0"
+  source      = "git::https://github.com/Bates-Solutions/platform-libs.git//terraform/event-listener?ref=platform-events-v1.0.0"
   name        = "${var.project}-${var.env}-social-collector"
   topic_arn   = module.platform_events_topic.arn
   event_types = ["retailer.added", "market.", "product.", "testimonial.approved"]

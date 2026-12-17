@@ -65,9 +65,9 @@
     }
   ],
   "packages": {
-    "packages/events": {
-      "component": "events",
-      "package-name": "@bates-solutions/events",
+    "packages/platform-events": {
+      "component": "platform-events",
+      "package-name": "@bates-solutions/platform-events",
       "extra-files": [
         {
           "type": "json",
