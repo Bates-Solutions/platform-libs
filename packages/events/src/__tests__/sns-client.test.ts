@@ -38,4 +38,21 @@ describe('defaultSnsClient', () => {
     expect(elapsed).toBeGreaterThanOrEqual(3900);
     expect(elapsed).toBeLessThan(8000);
   }, 15_000);
+
+  it('merges requestHandler options over its own, keeping the timeout an error', async () => {
+    requests = 0;
+    const client = defaultSnsClient({
+      endpoint,
+      region: 'ca-central-1',
+      credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
+      maxAttempts: 1,
+      requestHandler: { requestTimeout: 300 },
+    });
+    const started = Date.now();
+    await expect(
+      client.send(new PublishCommand({ TopicArn: 'arn:aws:sns:ca-central-1:1:t', Message: '{}' }))
+    ).rejects.toThrow('requestTimeout');
+    expect(requests).toBe(1);
+    expect(Date.now() - started).toBeLessThan(2000);
+  }, 10_000);
 });

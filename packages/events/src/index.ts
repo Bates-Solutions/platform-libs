@@ -4,11 +4,13 @@ export type {
   Catalog,
   CatalogEntry,
   EventType,
+  PayloadMap,
   PlatformEvent,
   Subject,
 } from './envelope.js';
 export {
   createEmitter,
+  defaultSnsClient,
   type Emit,
   type EmitOptions,
   type Emitter,

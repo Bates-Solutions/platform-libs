@@ -9,6 +9,12 @@ export type ListPayload = Catalog<{ 'tags.set': string[] }>;
 // @ts-expect-error a payload that is a string
 export type StringPayload = Catalog<{ 'note.added': string }>;
 
+// @ts-expect-error a Date, which JSON turns into a string
+export type DatePayload = Catalog<{ 'market.opened': Date }>;
+
+// @ts-expect-error a Map, which JSON turns into {}
+export type MapPayload = Catalog<{ 'stock.counted': Map<string, number> }>;
+
 interface Data {
   'market.added': { marketId: string };
   'testimonial.approved': { testimonialId: string; source: 'tenant' | 'customer' };
@@ -49,6 +55,10 @@ void emit('t', 'market.added', subject, { marketId: '1', name: 'Saturday' });
 
 // @ts-expect-error a value outside a literal union
 void emit('t', 'testimonial.approved', subject, { testimonialId: '1', source: 'admin' });
+
+declare const eitherType: 'market.added' | 'testimonial.approved';
+// @ts-expect-error a type that could be either, with one type's payload
+void emit('t', eitherType, subject, { marketId: '1' });
 
 const parse = createParser<Data>({ catalog });
 for (const { event } of parse({ Records: [] })) {

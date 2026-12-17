@@ -12,11 +12,12 @@ export interface DedupOptions<E> {
    * delivery holds it or has completed it. The project supplies the store,
    * e.g. a DynamoDB put with a condition.
    *
-   * With `complete`, a claim not yet completed must expire before the queue's
-   * visibility timeout: a handler that crashes or times out releases nothing,
-   * and its redelivery has to be able to claim the key again. Without
-   * `complete`, the claim itself marks the key done, and an event whose
-   * handler crashed is not handled again.
+   * With `complete`, a claim not yet completed must expire after the
+   * function's timeout (so a duplicate delivered while the handler runs finds
+   * it held) and before the queue's visibility timeout (so the redelivery of
+   * a handler that crashed or timed out, which releases nothing, can claim it
+   * again). Without `complete`, the claim itself marks the key done and must
+   * not expire, and an event whose handler crashed is not handled again.
    */
   readonly claim: (key: string) => Promise<boolean>;
   /** Marks the key done once `handle` succeeds, so it is never claimed again. */

@@ -54,14 +54,14 @@ await emit(
 
 `emit()` resolves when the publish is done or has failed; it never rejects.
 
-| Option                                | Default                                    |                                                                                                                                                        |
-| ------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `topicArn()`                          |                                            | Read on every emit. Unset: nothing is published, and a warning is logged once                                                                          |
-| `source()`                            |                                            | Read on every emit, since one bundle can serve many functions                                                                                          |
-| `publish`                             | SNS, through `snsClient`                   | Replace with a recorder in tests                                                                                                                       |
-| `snsClient`                           | `defaultSnsClient()`, built on first use   | 1s to connect, 2s with no response, two attempts, so a stalled publish can't hold the caller. `defaultSnsClient(config)` merges your config over these |
-| `metricNamespace`                     | `PlatformEvents`                           | Namespace of the `PlatformEventEmitFailed` metric                                                                                                      |
-| `logger`, `writeLine`, `now`, `newId` | `console`, stdout, the clock, `randomUUID` | For tests                                                                                                                                              |
+| Option                                | Default                                    |                                                                                                                                                                                           |
+| ------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `topicArn()`                          |                                            | Read on every emit. Unset: nothing is published, and a warning is logged once                                                                                                             |
+| `source()`                            |                                            | Read on every emit, since one bundle can serve many functions                                                                                                                             |
+| `publish`                             | SNS, through `snsClient`                   | Replace with a recorder in tests                                                                                                                                                          |
+| `snsClient`                           | `defaultSnsClient()`, built on first use   | 1s to connect, 2s with no response, two attempts, so a stalled publish can't hold the caller. `defaultSnsClient(config)` merges your config over these, `requestHandler` options included |
+| `metricNamespace`                     | `PlatformEvents`                           | Namespace of the `PlatformEventEmitFailed` metric                                                                                                                                         |
+| `logger`, `writeLine`, `now`, `newId` | `console`, stdout, the clock, `randomUUID` | For tests                                                                                                                                                                                 |
 
 Per call, `opts.id` (default a uuid), `opts.occurredAt` (default now) and
 `opts.actor`.
@@ -98,11 +98,17 @@ export async function handler(event: SQSEvent): Promise<SQSBatchResponse> {
 }
 ```
 
-A claim lasts until `complete`, `release` or its expiry. Make the expiry
-shorter than the queue's visibility timeout: a handler that crashes or times
-out releases nothing, and its redelivery must be able to claim the key again.
-A completed key never expires within the queue's retention. A failed
-`complete` is logged, not thrown, since the work is done.
+With `complete`, a claim lasts until `complete`, `release` or its expiry.
+Make the expiry longer than the function's timeout, so a duplicate delivered
+while the handler runs finds the key held, and shorter than the queue's
+visibility timeout, so the redelivery of a handler that crashed or timed out
+(which releases nothing) can claim it again. With the listener module's
+default visibility of six times the function timeout, twice the function
+timeout fits. A completed key never expires within the queue's retention. A
+failed `complete` is logged, not thrown, since the work is done.
+
+Without `complete`, the claim is the done marker: it must not expire, and an
+event whose handler crashed is not handled again.
 
 The parser drops, with a log line, a record that isn't an envelope or whose
 type or version the catalog doesn't know. It reads the type from the body, so

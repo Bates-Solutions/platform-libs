@@ -229,6 +229,9 @@ describe('createEmitter', () => {
       await emit('t', 'market.added', { kind: 'market', id: '1' }, { marketId: '1' });
       const calls = sns.commandCalls(PublishCommand);
       expect(calls).toHaveLength(1);
+      // Built by defaultSnsClient, not a bare SNSClient (whose default is 3).
+      const client = calls[0]?.thisValue as SNSClient;
+      await expect(client.config.maxAttempts()).resolves.toBe(2);
       const input = calls[0]?.args[0].input;
       expect(input?.TopicArn).toBe(TOPIC);
       expect(input?.MessageAttributes).toEqual({

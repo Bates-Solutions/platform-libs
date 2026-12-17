@@ -17,17 +17,25 @@ export type Catalog<D extends PayloadMap<D>> = { readonly [K in EventType<D>]: C
 
 /**
  * The constraint on a payload map: each type's `data` is a plain object, not
- * an array, a function or a primitive. The parser drops an event whose `data`
- * isn't an object, so a map that allowed one would compile and then lose
- * every event of that type.
+ * an array, a function, a primitive or a built-in JSON doesn't carry (a Date
+ * becomes a string, a Map `{}`). The parser drops an event whose `data`
+ * isn't an object, so a map that allowed one would compile and then lose or
+ * mangle every event of that type.
  */
 export type PayloadMap<D> = {
-  [K in keyof D]: D[K] extends readonly unknown[] | ((...args: never[]) => unknown)
-    ? never
-    : D[K] extends object
-      ? D[K]
-      : never;
+  [K in keyof D]: D[K] extends NotAPayload ? never : D[K] extends object ? D[K] : never;
 };
+
+type NotAPayload =
+  | readonly unknown[]
+  | ((...args: never[]) => unknown)
+  | Date
+  | RegExp
+  | ReadonlyMap<unknown, unknown>
+  | ReadonlySet<unknown>
+  | WeakMap<object, unknown>
+  | WeakSet<object>
+  | PromiseLike<unknown>;
 
 /** The event type names of a payload map. */
 export type EventType<D> = keyof D & string;

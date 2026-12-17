@@ -46,11 +46,18 @@ export interface EmitOptions {
   readonly actor?: Actor;
 }
 
+/** True when `T` is a union of more than one member. */
+type IsUnion<T, U = T> = T extends unknown ? ([U] extends [T] ? false : true) : never;
+
+/**
+ * `type` must be one type, not a union: with `'a' | 'b'`, `D[T]` would accept
+ * either payload for either type.
+ */
 export type Emit<D extends PayloadMap<D>> = <T extends EventType<D>>(
   tenant: string,
   type: T,
   subject: Subject,
-  data: D[T],
+  data: true extends IsUnion<T> ? never : D[T],
   opts?: EmitOptions
 ) => Promise<void>;
 
@@ -129,15 +136,33 @@ export function createEmitter<D extends PayloadMap<D>>(options: EmitterOptions<D
  * no response, two attempts. `emit()` is awaited after the caller's write,
  * and with the SDK's defaults (no request timeout, three attempts) a stalled
  * publish could hold the caller until the function times out. `config` is
- * merged over these, e.g. to set the region.
+ * merged over these, e.g. to set the region; `requestHandler` options are
+ * merged over the handler defaults, and a handler instance is used as given.
  */
 export function defaultSnsClient(config: SNSClientConfig = {}): SNSClient {
+  const { requestHandler, ...rest } = config;
   return new SNSClient({
     maxAttempts: 2,
-    // Without throwOnRequestTimeout, newer handlers only log a passed requestTimeout.
-    requestHandler: { connectionTimeout: 1000, requestTimeout: 2000, throwOnRequestTimeout: true },
-    ...config,
+    ...rest,
+    requestHandler: isHandler(requestHandler)
+      ? requestHandler
+      : // Without throwOnRequestTimeout, newer handlers only log a passed requestTimeout.
+        { ...DEFAULT_HANDLER_OPTIONS, ...requestHandler },
   });
+}
+
+const DEFAULT_HANDLER_OPTIONS = {
+  connectionTimeout: 1000,
+  requestTimeout: 2000,
+  throwOnRequestTimeout: true,
+};
+
+function isHandler(value: unknown): value is { handle: unknown } {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    typeof (value as { handle?: unknown }).handle === 'function'
+  );
 }
 
 /** The default publish, through one client built when the first event goes out. */
