@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build output and coverage
+dist/
+coverage/
+*.tsbuildinfo
+
+# Terraform: modules carry no state and no lock file (the caller's lock pins
+# the providers)
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+
+# Environment and credentials
+.env
+.env.*
+.npmrc
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+*.log
+
+# AI assistants
+CLAUDE.md
+CLAUDE.local.md
+.claude/
