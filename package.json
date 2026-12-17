@@ -1,9 +1,9 @@
 {
   "name": "@bates-solutions/platform-libs",
   "private": true,
-  "description": "Workspace root for the libraries shared by Bates Solutions projects. Not published.",
+  "description": "Workspace root for Bates Solutions shared libraries. Not published.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Bates-Solutions/platform-libs.git"
@@ -19,9 +19,9 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
-    "check:dist": "npm run check:dist --workspaces --if-present",
     "format:check": "prettier --check .",
-    "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run check:dist && npm run test"
+    "check": "npm run format:check && npm run lint && npm run typecheck && npm run build && npm run test && npm run test:scripts",
+    "test:scripts": "node --test scripts/*.test.mjs"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

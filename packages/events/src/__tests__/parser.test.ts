@@ -5,7 +5,7 @@ const EVENT = {
   id: 'evt-1',
   type: 'market.added',
   version: 1,
-  tenant: 'mandis-mickles',
+  tenant: 'acme',
   occurredAt: '2026-12-16T12:00:00.000Z',
   source: 'admin-markets',
   subject: { kind: 'market', id: 'mkt_1' },

@@ -3,46 +3,37 @@
   "version": "1.0.0",
   "description": "Platform events over SNS and SQS: the envelope, a typed emitter and parser, dedup and a test recorder",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Bates-Solutions/platform-libs.git",
     "directory": "packages/events"
   },
-  "publishConfig": {
-    "registry": "https://npm.pkg.github.com"
-  },
-  "main": "./dist/cjs/index.js",
-  "types": "./dist/cjs/index.d.ts",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/esm/index.d.ts",
-        "default": "./dist/esm/index.js"
-      },
-      "require": {
-        "types": "./dist/cjs/index.d.ts",
-        "default": "./dist/cjs/index.js"
-      }
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
     },
     "./package.json": "./package.json"
   },
   "files": [
     "dist",
     "README.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "LICENSE"
   ],
   "sideEffects": false,
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.esm.json && tsc -p tsconfig.cjs.json && node ../../scripts/mark-module-type.mjs dist/esm module dist/cjs commonjs",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src",
     "test": "vitest run",
-    "test:coverage": "vitest run --coverage",
-    "check:dist": "node ../../scripts/check-dual-build.mjs ."
+    "test:coverage": "vitest run --coverage"
   },
   "peerDependencies": {
     "@aws-sdk/client-sns": "^3.521.0"

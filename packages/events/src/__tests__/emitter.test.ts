@@ -27,17 +27,12 @@ function setup(topicArn: string | undefined = TOPIC) {
 describe('createEmitter', () => {
   it('publishes the envelope with type and tenant as message attributes', async () => {
     const { emit, recorder } = setup();
-    await emit(
-      'mandis-mickles',
-      'market.added',
-      { kind: 'market', id: 'mkt_1' },
-      { marketId: 'mkt_1' }
-    );
+    await emit('acme', 'market.added', { kind: 'market', id: 'mkt_1' }, { marketId: 'mkt_1' });
     expect(recorder.inputs).toEqual([
       {
         topicArn: TOPIC,
         message: expect.any(String),
-        attributes: { type: 'market.added', tenant: 'mandis-mickles' },
+        attributes: { type: 'market.added', tenant: 'acme' },
       },
     ]);
     expect(recorder.events).toEqual([
@@ -45,7 +40,7 @@ describe('createEmitter', () => {
         id: 'uuid-1',
         type: 'market.added',
         version: 1,
-        tenant: 'mandis-mickles',
+        tenant: 'acme',
         occurredAt: '2026-12-16T12:00:00.000Z',
         source: 'admin-markets',
         subject: { kind: 'market', id: 'mkt_1' },
@@ -145,14 +140,14 @@ describe('createEmitter', () => {
       topicArn: () => TOPIC,
       source: () => 'catalog-publisher',
       publish: recorder.publish,
-      metricNamespace: 'GetMickled/PlatformEvents',
+      metricNamespace: 'Shop/PlatformEvents',
       logger: silentLogger(),
       writeLine: (line) => lines.push(line),
     });
     recorder.failNext();
     await emit('t', 'market.added', { kind: 'market', id: '1' }, { marketId: '1' });
     expect(JSON.parse(lines[0] ?? '')._aws.CloudWatchMetrics[0].Namespace).toBe(
-      'GetMickled/PlatformEvents'
+      'Shop/PlatformEvents'
     );
   });
 

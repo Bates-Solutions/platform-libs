@@ -1,8 +1,8 @@
-# Lint, typecheck, build, dual-build check and tests for the packages, and
-# fmt, validate and tests (against a mocked AWS provider) for the Terraform
-# modules. On the org's self-hosted runner pool: the repo is private, and
-# hosted minutes are shared by every project. No job holds a credential beyond
-# the read-only GITHUB_TOKEN.
+# Format, lint, typecheck, build, tests and a JSR publish dry run for the
+# packages, plus the release scripts' tests, and fmt, validate and tests (against
+# a mocked AWS provider) for the Terraform modules. Runs on GitHub-hosted runners
+# only: this repo is public, and fork PRs must never reach our own machines. No
+# job holds a credential beyond the read-only GITHUB_TOKEN.
 #
 # `ci-ok` is the one check to require on main.
 name: CI
@@ -23,7 +23,7 @@ concurrency:
 jobs:
   packages:
     name: Packages
-    runs-on: [self-hosted, bates-pool]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,12 +39,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Format, lint, typecheck, build, dual build and test
+      - name: Format, lint, typecheck, build and test
         run: npm run check
+
+      - name: JSR publish dry run
+        run: |
+          for dir in packages/*/; do
+            echo "::group::$dir"
+            (cd "$dir" && npx --yes jsr@0.14.3 publish --dry-run)
+            echo "::endgroup::"
+          done
 
   terraform:
     name: Terraform modules
-    runs-on: [self-hosted, bates-pool]
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -72,7 +80,7 @@ jobs:
     name: ci-ok
     if: always()
     needs: [packages, terraform]
-    runs-on: [self-hosted, bates-pool]
+    runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
       - name: Every job passed
