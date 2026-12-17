@@ -1,0 +1,74 @@
+# Publishes a package to GitHub Packages when its tag is pushed:
+# `events-v1.2.3` publishes @bates-solutions/events 1.2.3. The same tag is the
+# version of the Terraform modules (`?ref=events-v1.2.3`), so the package and
+# the modules a project uses never drift.
+#
+# To release: bump the version in packages/<name>/package.json and add its
+# CHANGELOG entry in a PR; once it merges, tag the merge commit on main and
+# push the tag:
+#   git tag events-v1.2.3 origin/main && git push origin events-v1.2.3
+# The run fails unless the tag matches package.json and is on main. A
+# published version can't be replaced: a fix ships as the next version.
+#
+# On the self-hosted pool like CI. The publish step holds a GITHUB_TOKEN with
+# packages: write for this repo only; the checks before it run the same code
+# CI already ran on main.
+name: Publish
+
+on:
+  push:
+    tags: ['*-v*.*.*']
+
+permissions: {}
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: [self-hosted, bates-pool]
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # main, for the on-main check
+          persist-credentials: false
+
+      - name: Match the tag to a package version on main
+        id: tag
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          name="${TAG%-v*}"
+          version="${TAG##*-v}"
+          dir="packages/$name"
+          [ -f "$dir/package.json" ] || { echo "no package $dir for tag $TAG"; exit 1; }
+          actual="$(node -p "require('./$dir/package.json').version")"
+          [ "$actual" = "$version" ] || { echo "$dir is $actual, the tag says $version"; exit 1; }
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$TAG is not on main"; exit 1; }
+          echo "dir=$dir" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: '@bates-solutions'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check and build
+        run: npm run check
+
+      - name: Publish
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DIR: ${{ steps.tag.outputs.dir }}
+        run: npm publish -w "$DIR"

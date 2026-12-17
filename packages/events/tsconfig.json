@@ -1,0 +1,11 @@
+{
+  // Type-checks the source, the tests and the type tests. The two build
+  // configs below emit the source only.
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "vitest/globals"],
+    "rootDir": "./src",
+    "noEmit": true
+  },
+  "include": ["src/**/*"]
+}

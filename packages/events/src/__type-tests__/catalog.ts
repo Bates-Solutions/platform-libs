@@ -1,0 +1,63 @@
+// Compiled by `npm run typecheck`, never run. Each @ts-expect-error must
+// still be an error, or tsc fails: this is the gate that a wrong payload or an
+// unknown type does not compile.
+import { createEmitter, createParser, type Catalog, type PlatformEvent } from '../index.js';
+
+interface Data {
+  'market.added': { marketId: string };
+  'testimonial.approved': { testimonialId: string; source: 'tenant' | 'customer' };
+}
+
+const catalog: Catalog<Data> = {
+  'market.added': { version: 1, description: 'A market became publicly listed' },
+  'testimonial.approved': { version: 1, description: 'A testimonial was approved' },
+};
+
+// @ts-expect-error a catalog missing a type of its payload map
+const _missing: Catalog<Data> = {
+  'market.added': { version: 1, description: '' },
+};
+
+const { emit } = createEmitter<Data>({
+  catalog,
+  topicArn: () => undefined,
+  source: () => 'type-test',
+});
+
+const subject = { kind: 'market', id: '1' };
+
+void emit('t', 'market.added', subject, { marketId: '1' });
+void emit('t', 'testimonial.approved', subject, { testimonialId: '1', source: 'customer' });
+
+// @ts-expect-error a type not in the catalog
+void emit('t', 'market.removed', subject, { marketId: '1' });
+
+// @ts-expect-error a payload of the wrong shape
+void emit('t', 'market.added', subject, { marketId: 1 });
+
+// @ts-expect-error another type's payload
+void emit('t', 'market.added', subject, { testimonialId: '1', source: 'tenant' });
+
+// @ts-expect-error a field the payload doesn't have
+void emit('t', 'market.added', subject, { marketId: '1', name: 'Saturday' });
+
+// @ts-expect-error a value outside a literal union
+void emit('t', 'testimonial.approved', subject, { testimonialId: '1', source: 'admin' });
+
+const parse = createParser<Data>({ catalog });
+for (const { event } of parse({ Records: [] })) {
+  switch (event.type) {
+    case 'market.added': {
+      const id: string = event.data.marketId;
+      void id;
+      // @ts-expect-error data is narrowed to this type's payload
+      void event.data.testimonialId;
+      break;
+    }
+    case 'testimonial.approved': {
+      const ok: PlatformEvent<Data, 'testimonial.approved'> = event;
+      void ok;
+      break;
+    }
+  }
+}
