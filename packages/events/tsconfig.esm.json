@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "module": "ESNext",
+    "rootDir": "./src",
+    "outDir": "./dist/esm",
+    // The source is not shipped, so maps would point at nothing.
+    "sourceMap": false,
+    "declarationMap": false
+  },
+  "include": ["src/**/*"],
+  "exclude": ["src/__tests__/**", "src/__type-tests__/**"]
+}
