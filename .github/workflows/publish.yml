@@ -39,6 +39,14 @@ jobs:
           fetch-depth: 0 # main, for the on-main check
           persist-credentials: false
 
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          registry-url: https://npm.pkg.github.com
+          scope: '@bates-solutions'
+
       - name: Match the tag to a package version on main
         id: tag
         env:
@@ -52,14 +60,6 @@ jobs:
           [ "$actual" = "$version" ] || { echo "$dir is $actual, the tag says $version"; exit 1; }
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "$TAG is not on main"; exit 1; }
           echo "dir=$dir" >> "$GITHUB_OUTPUT"
-
-      - name: Setup Node.js
-        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 22
-          cache: npm
-          registry-url: https://npm.pkg.github.com
-          scope: '@bates-solutions'
 
       - name: Install dependencies
         run: npm ci

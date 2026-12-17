@@ -204,6 +204,19 @@ describe('createEmitter', () => {
     const sns = mockClient(SNSClient);
     afterEach(() => sns.reset());
 
+    it('publishes through the client it is given', async () => {
+      sns.on(PublishCommand).resolves({ MessageId: 'm-1' });
+      const client = new SNSClient({ region: 'ca-central-1' });
+      const { emit } = createEmitter<TestData>({
+        catalog: CATALOG,
+        topicArn: () => TOPIC,
+        source: () => 'admin-markets',
+        snsClient: client,
+      });
+      await emit('t', 'market.added', { kind: 'market', id: '1' }, { marketId: '1' });
+      expect(sns.commandCalls(PublishCommand)[0]?.thisValue).toBe(client);
+    });
+
     it('publishes through SNS with String message attributes', async () => {
       sns.on(PublishCommand).resolves({ MessageId: 'm-1' });
       const { emit } = createEmitter<TestData>({

@@ -58,7 +58,7 @@ The package is on GitHub Packages. In the project's `.npmrc`:
 ```
 
 and `"@bates-solutions/events": "1.0.0"` in `package.json`, with
-`@aws-sdk/client-sns` (the one peer dependency) at the project's own pin. The
+`@aws-sdk/client-sns` (the one peer dependency, 3.521.0 or later) at the project's own pin. The
 build is ESM and CommonJS: `main` and `types` point at the CommonJS build, so
 jest specs compiled to CommonJS load it with no `moduleNameMapper` entry.
 

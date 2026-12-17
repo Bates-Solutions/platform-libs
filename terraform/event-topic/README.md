@@ -11,21 +11,25 @@ module "platform_events_topic" {
 }
 ```
 
-Each publishing role also needs its own `sns:Publish` grant on `module.platform_events_topic.arn`,
-and its functions the topic ARN in their environment.
+The named roles need no `sns:Publish` grant of their own; their functions
+need the topic ARN in their environment.
 
-Why the policy: SNS's default topic policy lets every principal in the account
-publish, and a same-account request needs only the identity policy or the
-resource policy to allow it. Naming the publishers makes this policy the
-boundary. At least one role is required, since with none SNS's default would
-stay. The grant is per role, so every function on a shared role can publish:
-a listener that acts without a person in the loop must re-check the fact, not
-trust the event's `source`.
+The policy replaces SNS's default, which lets every principal in the account
+publish. A same-account request needs only the identity policy or the
+resource policy to allow it, so the Allow is not a boundary: another role in
+the account can still publish if its own policy allows `sns:Publish` on the
+topic (`sns:*` on `*`, say). Set `deny_unlisted_publishers = true` to deny
+every other principal outright; it also blocks a person publishing a test
+event by hand, so it is off by default. At least one role is required, since
+with none SNS's default would stay. Either way the grant is per role, so
+every function on a shared role can publish: a listener that acts without a
+person in the loop must re-check the fact, not trust the event's `source`.
 
-| Input                 |                                         |
-| --------------------- | --------------------------------------- |
-| `name`                | Topic name                              |
-| `publisher_role_arns` | Roles allowed to publish (at least one) |
-| `tags`                | Default `{}`                            |
+| Input                      |                                                |
+| -------------------------- | ---------------------------------------------- |
+| `name`                     | Topic name                                     |
+| `publisher_role_arns`      | Roles allowed to publish (at least one)        |
+| `deny_unlisted_publishers` | Deny Publish to everyone else. Default `false` |
+| `tags`                     | Default `{}`                                   |
 
 Outputs `arn` and `name`.

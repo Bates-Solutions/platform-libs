@@ -51,7 +51,10 @@ resource "aws_sqs_queue" "this" {
   tags = var.tags
 }
 
-# Only the topic (and any named extra sender) may send to the queue.
+# Lets the topic, and any named extra sender, send. As with the topic, an
+# Allow is not a boundary: a principal in the account whose own policy allows
+# sqs:SendMessage on the queue can send too, which is why the parser checks
+# every body it reads.
 resource "aws_sqs_queue_policy" "this" {
   queue_url = aws_sqs_queue.this.id
 

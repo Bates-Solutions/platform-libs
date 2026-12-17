@@ -54,13 +54,14 @@ await emit(
 
 `emit()` resolves when the publish is done or has failed; it never rejects.
 
-| Option                                | Default                                    |                                                                               |
-| ------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------------------- |
-| `topicArn()`                          |                                            | Read on every emit. Unset: nothing is published, and a warning is logged once |
-| `source()`                            |                                            | Read on every emit, since one bundle can serve many functions                 |
-| `publish`                             | an `SNSClient` built on first use          | Replace with a recorder in tests                                              |
-| `metricNamespace`                     | `PlatformEvents`                           | Namespace of the `PlatformEventEmitFailed` metric                             |
-| `logger`, `writeLine`, `now`, `newId` | `console`, stdout, the clock, `randomUUID` | For tests                                                                     |
+| Option                                | Default                                    |                                                                                                                                                        |
+| ------------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `topicArn()`                          |                                            | Read on every emit. Unset: nothing is published, and a warning is logged once                                                                          |
+| `source()`                            |                                            | Read on every emit, since one bundle can serve many functions                                                                                          |
+| `publish`                             | SNS, through `snsClient`                   | Replace with a recorder in tests                                                                                                                       |
+| `snsClient`                           | `defaultSnsClient()`, built on first use   | 1s to connect, 2s with no response, two attempts, so a stalled publish can't hold the caller. `defaultSnsClient(config)` merges your config over these |
+| `metricNamespace`                     | `PlatformEvents`                           | Namespace of the `PlatformEventEmitFailed` metric                                                                                                      |
+| `logger`, `writeLine`, `now`, `newId` | `console`, stdout, the clock, `randomUUID` | For tests                                                                                                                                              |
 
 Per call, `opts.id` (default a uuid), `opts.occurredAt` (default now) and
 `opts.actor`.
@@ -71,7 +72,9 @@ Per call, `opts.id` (default a uuid), `opts.occurredAt` (default now) and
 import type { SQSBatchResponse, SQSEvent } from 'aws-lambda';
 
 const once = createDedup<AnyPlatformEvent<PlatformEventData>>({
-  claim: (key) => claimInDynamo(key), // conditional put; true the first time
+  key: (e) => `social-drafter#${e.id}`, // per listener: a shared claims table must not collide
+  claim: (key) => claimInDynamo(key), // conditional put: true if unheld, or held, not done and expired
+  complete: (key) => markDoneInDynamo(key),
   release: (key) => releaseInDynamo(key),
 });
 
@@ -94,6 +97,12 @@ export async function handler(event: SQSEvent): Promise<SQSBatchResponse> {
   return { batchItemFailures: failures };
 }
 ```
+
+A claim lasts until `complete`, `release` or its expiry. Make the expiry
+shorter than the queue's visibility timeout: a handler that crashes or times
+out releases nothing, and its redelivery must be able to claim the key again.
+A completed key never expires within the queue's retention. A failed
+`complete` is logged, not thrown, since the work is done.
 
 The parser drops, with a log line, a record that isn't an envelope or whose
 type or version the catalog doesn't know. It reads the type from the body, so

@@ -1,4 +1,4 @@
-import type { AnyPlatformEvent, Catalog } from './envelope.js';
+import type { AnyPlatformEvent, Catalog, PayloadMap } from './envelope.js';
 import type { Logger } from './emitter.js';
 
 /**
@@ -15,7 +15,7 @@ export interface ParsedRecord<D> {
   readonly event: AnyPlatformEvent<D>;
 }
 
-export interface ParserOptions<D> {
+export interface ParserOptions<D extends PayloadMap<D>> {
   readonly catalog: Catalog<D>;
   readonly logger?: Logger;
 }
@@ -34,7 +34,7 @@ export type Parse<D> = (event: SqsEventLike) => ParsedRecord<D>[];
  * can't help. A listener only knows the versions in its own catalog; an
  * emitter moving a type to a new version emits both until listeners move.
  */
-export function createParser<D>(options: ParserOptions<D>): Parse<D> {
+export function createParser<D extends PayloadMap<D>>(options: ParserOptions<D>): Parse<D> {
   const logger = options.logger ?? console;
   const catalog = options.catalog as Readonly<Record<string, { version: number } | undefined>>;
 

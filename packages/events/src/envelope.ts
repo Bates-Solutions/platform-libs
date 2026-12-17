@@ -13,7 +13,21 @@ export interface CatalogEntry {
  * `D` maps each type to the shape of its `data`, e.g.
  * `{ 'market.added': { marketId: string } }`.
  */
-export type Catalog<D> = { readonly [K in EventType<D>]: CatalogEntry };
+export type Catalog<D extends PayloadMap<D>> = { readonly [K in EventType<D>]: CatalogEntry };
+
+/**
+ * The constraint on a payload map: each type's `data` is a plain object, not
+ * an array, a function or a primitive. The parser drops an event whose `data`
+ * isn't an object, so a map that allowed one would compile and then lose
+ * every event of that type.
+ */
+export type PayloadMap<D> = {
+  [K in keyof D]: D[K] extends readonly unknown[] | ((...args: never[]) => unknown)
+    ? never
+    : D[K] extends object
+      ? D[K]
+      : never;
+};
 
 /** The event type names of a payload map. */
 export type EventType<D> = keyof D & string;

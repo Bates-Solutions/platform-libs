@@ -1,7 +1,7 @@
-import type { AnyPlatformEvent, EventType, PlatformEvent } from './envelope.js';
+import type { AnyPlatformEvent, EventType, PayloadMap, PlatformEvent } from './envelope.js';
 import type { Publish, PublishInput } from './emitter.js';
 
-export interface Recorder<D> {
+export interface Recorder<D extends PayloadMap<D>> {
   /** Pass as the emitter's `publish`. */
   readonly publish: Publish;
   /** Every published event, in order. */
@@ -19,7 +19,7 @@ export interface Recorder<D> {
  * An in-memory stand-in for SNS, for tests: pass `recorder.publish` to
  * `createEmitter` and assert on `recorder.events`.
  */
-export function createRecorder<D>(): Recorder<D> {
+export function createRecorder<D extends PayloadMap<D>>(): Recorder<D> {
   const events: AnyPlatformEvent<D>[] = [];
   const inputs: PublishInput[] = [];
   let failure: Error | undefined;

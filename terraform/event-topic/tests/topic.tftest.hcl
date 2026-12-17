@@ -37,6 +37,24 @@ run "only_the_named_roles_publish" {
   }
 }
 
+run "denies_unlisted_publishers_when_asked" {
+  variables {
+    publisher_role_arns      = ["arn:aws:iam::123456789012:role/proj-dev-lambda-exec"]
+    deny_unlisted_publishers = true
+  }
+
+  assert {
+    condition = (
+      length(jsondecode(aws_sns_topic_policy.this.policy).Statement) == 2 &&
+      jsondecode(aws_sns_topic_policy.this.policy).Statement[1].Effect == "Deny" &&
+      jsondecode(aws_sns_topic_policy.this.policy).Statement[1].Principal.AWS == "*" &&
+      jsondecode(aws_sns_topic_policy.this.policy).Statement[1].Action == "sns:Publish" &&
+      tolist(jsondecode(aws_sns_topic_policy.this.policy).Statement[1].Condition.ArnNotLike["aws:PrincipalArn"]) == var.publisher_role_arns
+    )
+    error_message = "The Deny must cover Publish for every principal but the named roles."
+  }
+}
+
 run "refuses_no_publishers" {
   command = plan
 

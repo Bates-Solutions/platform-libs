@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { PublishCommand, SNSClient } from '@aws-sdk/client-sns';
-import type { Actor, Catalog, EventType, PlatformEvent, Subject } from './envelope.js';
+import { PublishCommand, SNSClient, type SNSClientConfig } from '@aws-sdk/client-sns';
+import type { Actor, Catalog, EventType, PayloadMap, PlatformEvent, Subject } from './envelope.js';
 import { emitFailedMetricLine, stdoutLine, type WriteLine } from './metric.js';
 
 /** What the emitter hands to SNS, or to a test recorder in its place. */
@@ -20,14 +20,16 @@ export interface Logger {
   error(message: string, details?: Record<string, unknown>): void;
 }
 
-export interface EmitterOptions<D> {
+export interface EmitterOptions<D extends PayloadMap<D>> {
   readonly catalog: Catalog<D>;
   /** Read on every emit. Unset means the emitter does nothing (it logs once). */
   readonly topicArn: () => string | undefined;
   /** The emitting component, read on every emit (one bundle serves many functions). */
   readonly source: () => string;
-  /** Replaces the SNS publish, e.g. with a recorder. Without it an `SNSClient` is built on first use. */
+  /** Replaces the SNS publish, e.g. with a recorder. */
   readonly publish?: Publish;
+  /** The client the SNS publish uses. Default `defaultSnsClient()`, built on first use. */
+  readonly snsClient?: SNSClient;
   /** The CloudWatch namespace of the failure metric. Default `PlatformEvents`. */
   readonly metricNamespace?: string;
   readonly logger?: Logger;
@@ -44,7 +46,7 @@ export interface EmitOptions {
   readonly actor?: Actor;
 }
 
-export type Emit<D> = <T extends EventType<D>>(
+export type Emit<D extends PayloadMap<D>> = <T extends EventType<D>>(
   tenant: string,
   type: T,
   subject: Subject,
@@ -52,7 +54,7 @@ export type Emit<D> = <T extends EventType<D>>(
   opts?: EmitOptions
 ) => Promise<void>;
 
-export interface Emitter<D> {
+export interface Emitter<D extends PayloadMap<D>> {
   readonly emit: Emit<D>;
 }
 
@@ -63,7 +65,7 @@ export interface Emitter<D> {
  * lost. Delivery is best-effort; a listener that needs every event wants an
  * outbox, not this.
  */
-export function createEmitter<D>(options: EmitterOptions<D>): Emitter<D> {
+export function createEmitter<D extends PayloadMap<D>>(options: EmitterOptions<D>): Emitter<D> {
   const logger = options.logger ?? console;
   const writeLine = options.writeLine ?? stdoutLine;
   const now = options.now ?? (() => new Date());
@@ -98,7 +100,7 @@ export function createEmitter<D>(options: EmitterOptions<D>): Emitter<D> {
         subject,
         data,
       };
-      publish ??= snsPublish();
+      publish ??= snsPublish(options.snsClient ?? defaultSnsClient());
       await publish({
         topicArn,
         message: JSON.stringify(event),
@@ -122,9 +124,24 @@ export function createEmitter<D>(options: EmitterOptions<D>): Emitter<D> {
   return { emit };
 }
 
-/** The default publish: one `SNSClient`, built when the first event goes out. */
-function snsPublish(): Publish {
-  const client = new SNSClient({});
+/**
+ * An `SNSClient` that gives up on a stalled publish: 1s to connect, 2s with
+ * no response, two attempts. `emit()` is awaited after the caller's write,
+ * and with the SDK's defaults (no request timeout, three attempts) a stalled
+ * publish could hold the caller until the function times out. `config` is
+ * merged over these, e.g. to set the region.
+ */
+export function defaultSnsClient(config: SNSClientConfig = {}): SNSClient {
+  return new SNSClient({
+    maxAttempts: 2,
+    // Without throwOnRequestTimeout, newer handlers only log a passed requestTimeout.
+    requestHandler: { connectionTimeout: 1000, requestTimeout: 2000, throwOnRequestTimeout: true },
+    ...config,
+  });
+}
+
+/** The default publish, through one client built when the first event goes out. */
+function snsPublish(client: SNSClient): Publish {
   return async ({ topicArn, message, attributes }) => {
     await client.send(
       new PublishCommand({

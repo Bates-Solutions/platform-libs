@@ -3,6 +3,12 @@
 // unknown type does not compile.
 import { createEmitter, createParser, type Catalog, type PlatformEvent } from '../index.js';
 
+// @ts-expect-error a payload that is a list, which the parser would drop
+export type ListPayload = Catalog<{ 'tags.set': string[] }>;
+
+// @ts-expect-error a payload that is a string
+export type StringPayload = Catalog<{ 'note.added': string }>;
+
 interface Data {
   'market.added': { marketId: string };
   'testimonial.approved': { testimonialId: string; source: 'tenant' | 'customer' };
