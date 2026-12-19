@@ -31,8 +31,10 @@ export type Parse<D> = (event: SqsEventLike) => ParsedRecord<D>[];
  *
  * A record that isn't an envelope, or whose type or version this catalog
  * doesn't know, is dropped with a log line: it would never parse, so a retry
- * can't help. A listener only knows the versions in its own catalog; an
- * emitter moving a type to a new version emits both until listeners move.
+ * can't help. A catalog holds one version per type, so emitter and listener
+ * must agree on it. Bumping a type's version loses events in both directions
+ * while the two deploy one at a time; where that matters, add a new type
+ * instead of bumping the version.
  */
 export function createParser<D extends PayloadMap<D>>(options: ParserOptions<D>): Parse<D> {
   const logger = options.logger ?? console;
